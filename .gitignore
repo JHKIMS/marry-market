@@ -1,0 +1,16 @@
+.DS_Store
+.idea/
+*.iml
+.env
+.env.*
+!.env.example
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/next-env.d.ts
+frontend/*.tsbuildinfo
+backend/.gradle/
+backend/.kotlin/
+backend/build/
+
+.pnpm-store/

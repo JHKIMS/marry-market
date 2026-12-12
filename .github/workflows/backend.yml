@@ -1,0 +1,30 @@
+name: Backend CI
+on:
+  push:
+    paths: ["backend/**", "docker-compose.yml", ".env.example", ".github/workflows/backend.yml"]
+  pull_request:
+    paths: ["backend/**", "docker-compose.yml", ".env.example", ".github/workflows/backend.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: docker compose config --quiet
+        working-directory: .
+        env:
+          DB_NAME: marry_market
+          DB_USER: marry_market
+          DB_PASSWORD: compose-validation-only
+      - run: ./gradlew build
