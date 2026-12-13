@@ -1,29 +1,34 @@
 # 논리 ERD
 
-아래 모델은 설계 초안이다. 물리 스키마는 Flyway 마이그레이션에서 관리한다.
+물리 스키마는 Flyway 마이그레이션에서 관리한다. 카테고리, 상품, 옵션, 배송 재고는 V2에서 생성한다. 배송 주문과 배송 주문 요청은 V3에서 생성한다. 예약 슬롯과 예약, 예약 요청은 V4에서 생성한다. 리뷰 관계는 설계 초안이다. 고객 UUID는 인증 모듈에서 제공하며 고객 테이블은 설계 초안이다.
 
 ```mermaid
 erDiagram
     CATEGORY ||--o{ PRODUCT : contains
     PRODUCT ||--o{ PRODUCT_OPTION : offers
-    PRODUCT ||--o{ SHIPPING_STOCK : stocks
+    PRODUCT ||--o| SHIPPING_STOCK : stocks
     PRODUCT ||--o{ RESERVATION_SLOT : offers
     CUSTOMER ||--o{ SHIPPING_ORDER : places
     SHIPPING_STOCK ||--o{ SHIPPING_ORDER : supplies
     CUSTOMER ||--o{ RESERVATION : books
     RESERVATION_SLOT ||--o{ RESERVATION : allocates
-    CUSTOMER ||--o{ IDEMPOTENCY_REQUEST : sends
+    CUSTOMER ||--o{ RESERVATION_REQUEST : sends
+    RESERVATION ||--|| RESERVATION_REQUEST : confirms
+    CUSTOMER ||--o{ SHIPPING_ORDER_REQUEST : sends
+    SHIPPING_ORDER ||--|| SHIPPING_ORDER_REQUEST : confirms
     CUSTOMER ||--o{ REVIEW : writes
     PRODUCT ||--o{ REVIEW : receives
 ```
 
-| 데이터 | 키 및 제약 제안 |
+| 데이터 | 키 및 제약 |
 | --- | --- |
-| 카테고리·상품·옵션 | 각각 PK, 상품의 카테고리 FK, 옵션의 상품 FK. 상품에 타입과 기본가를 저장하고 카테고리별 표시 속성에 JSONB를 사용한다. |
-| 배송 재고 | 상품 FK 및 재고 단위의 유일성. 옵션 조합 모델 확정 후 재고 키를 정한다. 잔여 수량은 0 이상이다. |
-| 예약 슬롯 | 상품 FK 및 일시 범위. 시작은 종료보다 앞서며 잔여 수량은 0 이상이고 정원을 넘을 수 없다. 자원 공유나 임의 구간 도입 시 자원 키와 중첩 제약을 검토한다. |
-| 주문·예약 | 고객과 재고 또는 슬롯 FK, 상태, 양수 수량, 확정 금액. 주문 시점 옵션·금액 스냅샷은 확정 당시 값으로 보존한다. |
-| 멱등 요청 | 고객·작업·키의 유일 제약. 요청 지문과 확정 결과 참조를 저장하는 방향을 검토한다. |
+| 카테고리·상품·옵션 | 각각 bigint PK를 사용한다. 상품은 카테고리 FK를, 옵션은 상품 FK와 상품별 옵션 이름 유일 제약을 가진다. 기본가와 옵션 추가 금액은 0원 이상이다. 표시 속성은 JSONB 객체로 저장하고 예약형 상품에만 양수인 예상 소요시간을 저장한다. |
+| 배송 재고 | `product_id`를 PK로 사용한다. `(product_id, product_type)`의 복합 FK와 고정 타입 제약으로 배송형 상품만 재고 행을 가질 수 있다. 잔여 수량은 0 이상이다. |
+| 예약 슬롯 | 예약형 상품만 복합 FK로 참조한다. 같은 상품의 시작 시각은 유일하다. 시작은 종료보다 앞서고 잔여 수량은 0 이상이며 정원 이하다. |
+| 배송 주문 | UUID PK, 인증 고객 UUID와 배송 재고 FK, 수량과 확정 금액 제약. 확정 시 상품명, 옵션명과 개당 추가 금액, 기본 단가, 옵션 포함 단가, 수량, 소계, 배송비, 최종 금액과 통화를 가격 스냅샷으로 보존한다. |
+| 배송 주문 요청 | 고객 UUID·키 복합 PK와 요청 지문을 저장한다. 같은 고객의 주문을 참조하는 지연 FK로 키를 먼저 확보한 뒤 주문을 저장할 수 있다. |
+| 예약 | 고객 UUID, 상품·슬롯 복합 FK, 확정 시점의 시작·종료와 가격 스냅샷을 저장한다. 수량은 1~100, 확정 금액은 0~100,000,000원이다. 상태는 `CONFIRMED` 또는 `CANCELLED`이고, 취소됐을 때만 취소 시각이 있다. |
+| 예약 요청 | 고객 UUID·키 복합 PK, 요청 지문과 같은 고객의 확정 예약을 참조하는 지연 FK를 사용한다. |
 | 리뷰 | P1 상품·작성자 FK, 구매 근거 저장 방식과 유일 제약은 리뷰 규칙 확정 후 선정한다. |
 
-목록의 카테고리·가격·상품 ID 정렬과 슬롯의 상품·시작 시각을 인덱스 후보로 둔다. 실제 인덱스는 쿼리와 실행 계획을 기준으로 확정한다.
+상품 목록에는 가격·상품 ID와 카테고리·가격·상품 ID 인덱스를 둔다. 예약 슬롯의 상품·시작 시각 유일 제약은 날짜 범위 조회에 쓸 수 있는 인덱스를 만든다. 주문·예약에는 고객 UUID, 생성 시각 내림차순, ID 내림차순 인덱스가 있다. 인덱스의 실행 계획과 효과 측정은 P1에서 다룬다.
