@@ -1,6 +1,7 @@
 package com.marrymarket
 
 import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.hasSize
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
@@ -35,6 +36,12 @@ class PostgresBootstrapTest @Autowired constructor(private val jdbc: JdbcTemplat
         mvc.get("/v3/api-docs").andExpect {
             status { isOk() }
             jsonPath("$.openapi") { exists() }
+            jsonPath("$.paths..summary") { value(hasSize<String>(26)) }
+            jsonPath("$.paths['/api/products/{id}/slots'].get.tags[0]") { value("예약") }
+            jsonPath("$.paths['/api/products/{id}/slots'].get.summary") { value("날짜별 예약 가능 일정 조회") }
+            jsonPath("$.paths['/api/admin/products/{productId}/slots/{slotId}'].patch.summary") {
+                value("예약 슬롯 정원 변경")
+            }
             jsonPath("$.components.securitySchemes.customerBearer.scheme") { value("bearer") }
             jsonPath("$.components.schemas.ApiError.properties.fieldErrors") { exists() }
             jsonPath("$.paths['/api/products/{id}/slots'].get.security") { doesNotExist() }
@@ -42,6 +49,8 @@ class PostgresBootstrapTest @Autowired constructor(private val jdbc: JdbcTemplat
             jsonPath("$.paths['/api/orders'].post.responses['201']") { exists() }
             jsonPath("$.paths['/api/reservations'].get.security[0].customerBearer") { isArray() }
             jsonPath("$.paths['/api/reservations'].post.responses['201']") { exists() }
+            jsonPath("$.components.schemas.ReservationView.properties.slotId") { exists() }
+            jsonPath("$.components.schemas.ProductReservationView.properties.durationMinutes") { exists() }
             jsonPath("$.paths['/api/reservations/{id}/cancel'].post.responses['409'].description") {
                 value("CANCEL_WINDOW_CLOSED")
             }

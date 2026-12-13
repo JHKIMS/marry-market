@@ -1,6 +1,7 @@
 package com.marrymarket.catalog
 
 import com.fasterxml.jackson.databind.JsonNode
+import io.swagger.v3.oas.annotations.media.Schema
 
 enum class ProductType { SHIPPING, RESERVATION }
 
@@ -38,4 +39,5 @@ data class ProductDetail(
 
 data class ProductOptionView(val id: Long, val name: String, val priceDelta: Long)
 data class ShippingView(val remainingQuantity: Int)
+@Schema(name = "ProductReservationView")
 data class ReservationView(val durationMinutes: Int)

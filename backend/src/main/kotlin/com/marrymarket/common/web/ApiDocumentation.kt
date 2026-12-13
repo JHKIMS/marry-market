@@ -22,16 +22,51 @@ internal class ApiDocumentation {
         api.components.addSecuritySchemes(
             "customerBearer",
             SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer")
-                .description("Development and demo customer token"),
+                .description("개발·데모 고객 토큰"),
+        )
+
+        api.components.addSecuritySchemes(
+            "adminBearer",
+            SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer")
+                .description("개발·데모 관리자 토큰"),
         )
 
         with(api.paths) {
+            getValue("/api/products/{id}/supplement").get.resourceErrors()
             getValue("/api/products").get.error("400", "INVALID_REQUEST")
             getValue("/api/products/{id}").get.resourceErrors()
             getValue("/api/products/{id}/slots").get.apply {
-                description = "Seoul dates: from is inclusive and to is exclusive. The range must span 1 to 31 days."
+                description = "한국 시간 기준으로 시작일은 포함하고 종료일은 제외합니다. 조회 범위는 1~31일입니다."
                 resourceErrors()
             }
+
+            getValue("/api/products/{id}/reviews").get.resourceErrors()
+            getValue("/api/products/{id}/reviews").post.apply {
+                customer()
+                resourceErrors()
+                error("403", "FORBIDDEN, REVIEW_NOT_ELIGIBLE")
+                error("409", "REVIEW_ALREADY_EXISTS")
+            }
+            getValue("/api/products/{id}/reviews/mine").get.apply {
+                customer()
+                resourceErrors()
+            }
+            getValue("/api/reviews/{id}").readOperations().forEach { operation ->
+                operation.customer()
+                operation.resourceErrors()
+            }
+            filterKeys { it.startsWith("/api/admin/") }.values.flatMap { it.readOperations() }.forEach { operation ->
+                operation.addSecurityItem(SecurityRequirement().addList("adminBearer"))
+                operation.resourceErrors()
+                operation.error("401", "UNAUTHENTICATED")
+                operation.error("403", "FORBIDDEN")
+            }
+            getValue("/api/admin/products").post.error("409", "PRODUCT_SLUG_EXISTS")
+            getValue("/api/admin/products/{productId}").put.error("409", "PRODUCT_SLUG_EXISTS")
+            getValue("/api/admin/products/{productId}/options").post.error("409", "OPTION_NAME_EXISTS")
+            getValue("/api/admin/products/{productId}/options/{optionId}").put.error("409", "OPTION_NAME_EXISTS")
+            getValue("/api/admin/products/{productId}/slots").post.error("409", "SLOT_START_EXISTS")
+            getValue("/api/admin/products/{productId}/slots/{slotId}").patch.error("409", "CAPACITY_BELOW_BOOKINGS")
 
             getValue("/api/quotes").post.apply {
                 customer()
@@ -49,7 +84,7 @@ internal class ApiDocumentation {
                 }
             }
             getValue("/api/reservations/{id}/cancel").post.apply {
-                description = "Cancels the customer's reservation more than 24 hours before it starts. An already cancelled reservation returns its current state."
+                description = "예약 시작까지 24시간보다 많이 남았을 때 취소할 수 있습니다. 이미 취소된 예약은 현재 상태를 반환합니다."
                 customer()
                 resourceErrors()
                 error("409", "CANCEL_WINDOW_CLOSED")
