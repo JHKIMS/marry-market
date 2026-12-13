@@ -24,7 +24,7 @@ type ProductDetail = Product & {
   reservation: { durationMinutes: number } | null;
 };
 
-async function catalogRequest<T>(path: string): Promise<T | null> {
+export async function catalogRequest<T>(path: string): Promise<T | null> {
   const origin = process.env.BACKEND_URL || "http://localhost:8080";
   const response = await fetch(new URL(path, origin), {
     cache: "no-store",

@@ -1,15 +1,40 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { formatWon, getProduct, productTypeLabel } from "../../../lib/catalog";
+import { catalogRequest, formatWon, getProduct, productTypeLabel } from "../../../lib/catalog";
 import { getCustomerSession } from "../../../lib/customer-session";
+import { Suspense } from "react";
+import { ProductReviews } from "../../reviews/product-reviews";
 import { ProductCheckout } from "./product-checkout";
 
-export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
+async function ProductSupplement({ id }: { id: string }) {
+  let result;
+  try {
+    result = await catalogRequest<{ status: "DISABLED" | "UNAVAILABLE" | "AVAILABLE"; note: string | null }>(
+      `/api/products/${id}/supplement`,
+    );
+  } catch {
+    result = null;
+  }
+
+  if (result?.status === "DISABLED") return null;
+  return (
+    <p className="catalog-muted mt-4" role={result?.status === "AVAILABLE" ? undefined : "status"}>
+      {result?.status === "AVAILABLE" ? result.note : "부가 안내를 불러오지 못했습니다."}
+    </p>
+  );
+}
+
+export default async function ProductPage({ params, searchParams }: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ reviewPage?: string | string[] }>;
+}) {
   const { id } = await params;
   if (!/^[1-9]\d{0,18}$/.test(id) || BigInt(id) > 9223372036854775807n) notFound();
   const product = await getProduct(id);
   if (!product) notFound();
-  const session = await getCustomerSession();
+  const [session, { reviewPage: rawReviewPage }] = await Promise.all([getCustomerSession(), searchParams]);
+  const parsedReviewPage = typeof rawReviewPage === "string" && /^\d+$/.test(rawReviewPage) ? Number(rawReviewPage) : 0;
+  const reviewPage = parsedReviewPage <= 2147483647 ? parsedReviewPage : 0;
   const initialDay = product.reservation
     ? new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul", dateStyle: "short" }).format(new Date())
     : undefined;
@@ -20,6 +45,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       <p className="catalog-muted mt-8">{product.category.name} · {productTypeLabel[product.type]}</p>
       <h1 className="catalog-title mt-2">{product.name}</h1>
       <p className="mt-4 max-w-prose text-lg">{product.description}</p>
+      <Suspense fallback={null}><ProductSupplement id={id} /></Suspense>
       <dl className="catalog-facts">
         <div><dt>기본가</dt><dd>{formatWon(product.basePrice)}</dd></div>
         {product.shipping && (
@@ -51,6 +77,9 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           )}
         </section>
       )}
+      <Suspense fallback={<p className="mt-10" role="status">리뷰를 불러오는 중…</p>}>
+        <ProductReviews id={id} page={reviewPage} scope={session?.scope} />
+      </Suspense>
     </main>
   );
 }

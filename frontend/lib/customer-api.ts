@@ -8,11 +8,12 @@ export type CustomerResult<T> =
   | { ok: false; code: string; latestQuote?: Quote };
 
 type CustomerPath = "/api/quotes" | "/api/orders" | `/api/orders?${string}`
+  | `/api/products/${string}/reviews` | `/api/products/${string}/reviews/mine` | `/api/reviews/${string}`
   | "/api/reservations" | `/api/reservations?${string}` | `/api/reservations/${string}/cancel`;
 
 export async function customerRequest<T>(
   path: CustomerPath,
-  options: { method?: "POST"; token?: string; body?: object; key?: string; scope?: string } = {},
+  options: { method?: "POST" | "PUT" | "DELETE"; token?: string; body?: object; key?: string; scope?: string } = {},
 ): Promise<CustomerResult<T>> {
   const session = options.token ? null : await getCustomerSession();
   const token = options.token ?? session?.token;
@@ -32,6 +33,7 @@ export async function customerRequest<T>(
       signal: AbortSignal.timeout(5000),
     });
 
+    if (response.status === 204) return { ok: true, data: undefined as T };
     if (response.ok) return { ok: true, data: (await response.json()) as T };
     if (response.status >= 500) return { ok: false, code: "UNAVAILABLE" };
     const error = (await response.json()) as BusinessError;
