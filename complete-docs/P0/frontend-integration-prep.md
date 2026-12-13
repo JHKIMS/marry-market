@@ -1,6 +1,6 @@
 # P0-07 프론트엔드 연결 전 정리
 
-현재 Next.js는 초기 메인 화면, 전역 스타일, 한국어 문서 설정을 갖추고 있다. P0-02~06의 백엔드 계약을 토대로 고객 화면을 연결하기 전 필요한 기준을 정리했다. 검토 결과는 프론트엔드 스킬 정리 11장에 추가했다. [P0-07 적용 기준](../프론트엔드-스킬-정리.md#11-marry-market-p0-07-적용-기준)
+현재 Next.js는 초기 메인 화면, 전역 스타일, 한국어 문서 설정을 갖추고 있다. P0-02~06의 백엔드 계약을 토대로 고객 화면을 연결하기 전 필요한 기준을 정리했다. 검토 결과는 프론트엔드 스킬 정리 11장에 추가했다. [P0-07 적용 기준](../../프론트엔드-스킬-정리.md#11-marry-market-p0-07-적용-기준)
 
 ## 기억할 내용
 
@@ -11,8 +11,8 @@
 
 ## 동작을 확인할 파일
 
-- 현재 화면과 전역 기준은 [메인 페이지](../frontend/app/page.tsx), [루트 레이아웃](../frontend/app/layout.tsx), [전역 스타일](../frontend/app/globals.css)에 있다.
-- 정상 응답, 가격 변경, 재고 부족, 중복 처리의 기대 동작은 [API 기술 명세](../docs/TECH_SPEC.md), [배송 주문 통합 테스트](../backend/src/test/kotlin/com/marrymarket/order/ShippingOrderTest.kt), [예약 통합 테스트](../backend/src/test/kotlin/com/marrymarket/reservation/ReservationTest.kt)에서 확인한다.
-- 브라우저에서 따라갈 경로는 [P0-07 고객 화면 작업](../docs/TASKS.md#p0)과 [개발용 상품·슬롯 실행 절차](../README.md#상품-api-예제)에 있다.
+- 현재 화면과 전역 기준은 [메인 페이지](../../frontend/app/page.tsx), [루트 레이아웃](../../frontend/app/layout.tsx), [전역 스타일](../../frontend/app/globals.css)에 있다.
+- 정상 응답, 가격 변경, 재고 부족, 중복 처리의 기대 동작은 [API 기술 명세](../../docs/TECH_SPEC.md), [배송 주문 통합 테스트](../../backend/src/test/kotlin/com/marrymarket/order/ShippingOrderTest.kt), [예약 통합 테스트](../../backend/src/test/kotlin/com/marrymarket/reservation/ReservationTest.kt)에서 확인한다.
+- 브라우저에서 따라갈 경로는 [P0-07 고객 화면 작업](../../docs/TASKS.md#p0)과 [개발용 상품·슬롯 실행 절차](../../README.md#상품-api-예제)에 있다.
 
 이번 작업에서는 저장소의 프론트엔드 코드와 백엔드 API 계약에 문서를 대조하고 내부 링크를 확인했다. 외부 스킬 설치 및 UI·API 연결은 실제 적용 전 단계다.

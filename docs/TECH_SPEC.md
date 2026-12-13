@@ -94,7 +94,7 @@ export MARRY_ACCESS_ACCOUNTS_0_TOKENSHA256="$(printf '%s' "$marry_access_token" 
 ### P0-08 Swagger 계약
 
 - `/swagger-ui/index.html`과 `/v3/api-docs`는 공개다. Swagger UI의 Authorize에서 발급받은 고객 토큰을 입력하면 보호 API를 실행할 수 있다. 공개 조회에는 토큰이 필요하지 않다.
-- OpenAPI에 요청 파라미터와 본문, JSON 성공·오류 응답, 고객 Bearer 인증, 업무 오류 코드를 명시한다. 주문과 예약 확정의 409 `PRICE_CHANGED`에서 `details.latestQuote`의 필드는 견적 응답과 같다. [검증과 재현 절차](../complete-docs/P0-08.md)
+- OpenAPI에 요청 파라미터와 본문, JSON 성공·오류 응답, 고객 Bearer 인증, 업무 오류 코드를 명시한다. 주문과 예약 확정의 409 `PRICE_CHANGED`에서 `details.latestQuote`의 필드는 견적 응답과 같다. [검증과 재현 절차](../complete-docs/P0/P0-08.md)
 
 ## 트랜잭션과 재시도
 
@@ -104,11 +104,39 @@ export MARRY_ACCESS_ACCOUNTS_0_TOKENSHA256="$(printf '%s' "$marry_access_token" 
 
 JUnit 5와 PostgreSQL Testcontainers로 차감 후 저장 실패 롤백, 재전송, 중복 취소를 검증한다. 잔여 수량 1개에서 100개의 서로 다른 요청을 동시에 시작해 성공 1건, 재고 부족 99건, 초과 예약 0건, 음수 재고 0건을 검사한다. HTTP 응답과 DB 상태를 함께 확인한다. 예약 테스트의 실제 결과는 작업 목록에 기록한다. [P0-06 검증 기록](TASKS.md#p0-06-검증-기록)
 
+## P1-01 리뷰
+
+| 요청 | 계약 |
+| --- | --- |
+| `GET /api/products/{id}/reviews` | 공개 조회. `summary`에 `reviewCount`와 소수 둘째 자리까지 반올림한 `averageRating`을 반환한다. 리뷰가 없으면 평균은 `null`이다. `items`, `page`, `size`, `hasNext`를 반환하며 생성 시각과 리뷰 ID의 내림차순으로 정렬한다. |
+| `GET /api/products/{id}/reviews/mine` | 인증 고객의 `eligible`과 `review`를 반환한다. |
+| `POST /api/products/{id}/reviews` | 별점과 본문을 검증해 201을 반환한다. 구매 이력이 부족하면 403 `REVIEW_NOT_ELIGIBLE`, 이미 리뷰가 있으면 409 `REVIEW_ALREADY_EXISTS`다. |
+| `PUT /api/reviews/{id}` | 작성자만 별점과 본문을 수정하고 200을 받는다. |
+| `DELETE /api/reviews/{id}` | 작성자만 삭제하며 성공 시 204를 반환한다. |
+
+상품 상세 화면은 리뷰 조회를 별도로 실행해 핵심 상품 정보를 먼저 렌더링할 수 있다. 집계 및 목록 조회에 실패하면 리뷰 영역에 조회 불가 상태를 표시한다. 공개 응답에 고객 UUID를 포함하지 않는다. [리뷰 작성 규칙](DOMAIN_RULES.md#리뷰)
+
+## P1-02 관리자 API
+
+모든 `/api/admin/**` 경로는 `ADMIN` 역할이 필요하다. 시작 시 관리자 토큰을 개발·데모 계정에 별도로 등록한다.
+
+| 요청 | 계약 |
+| --- | --- |
+| `POST /api/admin/products` · `PUT /api/admin/products/{productId}` | 생성과 수정. `categoryId`, `slug`, `type`, `name`, `description`, `basePrice`를 받는다. 예약 상품은 양수 `reservationDurationMinutes`가 필요하다. 배송 상품 생성 시 `initialShippingQuantity`를 생략하면 0이다. |
+| `POST /api/admin/products/{productId}/options` · `PUT /api/admin/products/{productId}/options/{optionId}` | `name`, `priceDelta`로 옵션을 생성하거나 수정한다. 대상 옵션의 상품 소속을 검증한다. |
+| `DELETE /api/admin/products/{productId}/options/{optionId}` | 해당 상품의 옵션을 삭제한다. 성공 시 204다. |
+| `GET /api/admin/products/{productId}/slots` · `POST /api/admin/products/{productId}/slots` | 예약 슬롯과 정원을 페이지로 조회하거나 `startsAt`, `endsAt`, `capacity`로 미래 슬롯을 추가한다. |
+| `PATCH /api/admin/products/{productId}/slots/{slotId}` | `capacity`를 변경한다. 확정 수량보다 작은 정원은 409 `CAPACITY_BELOW_BOOKINGS`다. |
+| `GET /api/admin/orders` · `GET /api/admin/reservations` | 전체 내역을 최신순으로 페이지 조회한다. `customerId`를 전달하면 해당 고객의 내역으로 제한한다. |
+
+페이지 기본값은 `page=0`, `size=20`이며 최대 크기는 100이다. 상품 슬러그, 상품 내 옵션명, 상품 내 슬롯 시작 시각이 중복되면 각각 409 `PRODUCT_SLUG_EXISTS`, `OPTION_NAME_EXISTS`, `SLOT_START_EXISTS`다. [관리자 변경 규칙](DOMAIN_RULES.md#관리자-상품과-일정-관리)
+
 ## P1 캐시와 장애 대응
 
-상품 기본 정보, 카테고리, 리뷰 집계에 Redis Cache-Aside를 적용한다. 변경 커밋 후 관련 키를 무효화한다. 경합으로 삭제 후 낡은 값이 다시 채워지는 경우를 검증하고, TTL과 허용 지연을 결정한다. Redis 오류는 제한 시간 내 DB 조회로 전환한다. 예약 확정은 DB 상태로 처리한다.
-
-리뷰 집계가 실패하면 조회 불가 상태를 응답에 표현한다. 외부 Mock에 Resilience4j 타임아웃과 서킷 브레이커를 적용하고 장애 범위를 부가 정보로 제한한다. 가격과 재고의 조회 실패는 명시적 오류로 전달한다. 비동기 실행은 독립 조회의 지연을 줄일 필요가 확인되면 제한된 실행 자원과 함께 검토한다. Actuator와 Micrometer로 요청 지연, 캐시 조회 결과와 장애 전환을 관측한다.
+- `MARRY_CACHE_ENABLED=true`에서 공개 카테고리, 상품 상세, 리뷰 첫 페이지(크기 5·10·20)에 Redis Cache-Aside를 적용한다. 구매·예약 확정과 고객별 조회는 DB를 사용한다. 캐시가 적용된 응답에는 `X-Marry-Cache`로 `HIT`, `MISS`, `FALLBACK`을 표시한다.
+- 본문 TTL은 30초, 세대 키 TTL은 5분이다. 상품·옵션·배송 재고와 리뷰 변경은 커밋 후 관련 세대 키를 교체한다. 교체 이전의 조회가 뒤늦게 저장해도 이전 세대에만 저장된다. Redis 오류면 DB에서 조회하며 무효화 오류가 나면 기존 캐시는 본문 TTL 안에 만료된다. 읽기·연결 타임아웃은 각각 100ms다.
+- `GET /api/products/{id}/supplement`는 설정된 Mock의 상품별 `note`를 조회한다. 성공은 `AVAILABLE`, 장애는 `UNAVAILABLE`, 설정이 비어 있으면 `DISABLED`다. 보조 호출의 200ms 제한과 서킷 브레이커(최근 4건, 실패율 50%, 개방 5초)를 적용한다. 가격·재고는 기존 핵심 경로의 계약을 유지하고, 리뷰 조회 실패는 화면에서 별도로 표시한다.
+- 관리자 역할로 `/actuator/metrics`의 `http.server.requests`, `marry.cache.requests`, `marry.cache.invalidation.errors`, `marry.supplement.requests`, `marry.supplement.transitions`를 조회할 수 있다. [데모 장애 주입과 스모크 테스트](../infra/README.md#스모크-테스트와-장애-주입)
 
 ## 성능 검증
 

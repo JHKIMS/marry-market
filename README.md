@@ -69,6 +69,10 @@ docker compose exec -T postgres psql -v ON_ERROR_STOP=1 --single-transaction \
 
 [예약 조회와 확정 계약](docs/TECH_SPEC.md#p0-06-예약과-취소)
 
+## P1 통합 데모
+
+[통합 데모 운영 문서](infra/README.md)에서 Redis와 부가 정보 Mock을 포함한 실행 방법을 확인할 수 있다. [성능 실험](load-tests/README.md)에는 k6 기준선과 캐시 비교의 재현 절차가 있다.
+
 ## 검증
 
 - 프론트엔드 디렉터리에서 `pnpm lint`, `pnpm typecheck`, `pnpm build`를 실행한다.
