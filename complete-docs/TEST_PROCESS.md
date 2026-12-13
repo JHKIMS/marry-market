@@ -135,6 +135,6 @@ RESULT_DIR=/tmp/marry-cache CACHE_ENABLED=true bash load-tests/run.sh
 
 - **Frontend CI**는 고정 의존성 설치 → lint → 타입 검사 → 기본 빌드를 실행한다. **Backend CI**는 Compose 구문 확인 → Gradle 빌드와 테스트를 실행한다. 각 워크플로는 설정된 경로가 바뀐 push 또는 pull request에서 시작한다. [Frontend CI 설정](../.github/workflows/frontend.yml) · [Backend CI 설정](../.github/workflows/backend.yml)
 - 원격 결과는 성공 여부와 함께 **배포 대상 커밋 SHA**가 맞는지 확인한다. 로컬 빌드, 데모 스모크와 원격 워크플로 판정을 구분해 기록한다.
-- 기존 작업 기록에 남은 결과는 백엔드 **42건 통과**, 프론트엔드 lint·타입 검사·기본 및 Webpack 빌드 통과, 로컬 데모·장애·k6 검증 완료다. 확인된 원격 CI는 P0 커밋 `1749f97` 범위며 P1 원격 커밋의 CI 확인은 [이슈 #16](https://github.com/JHKIMS/marry-market/issues/16)에 남아 있다. [P1 배포 기록](P1/P1-06.md)
+- 기존 작업 기록에 남은 결과는 백엔드 **42건 통과**, 프론트엔드 lint·타입 검사·기본 및 Webpack 빌드 통과, 로컬 데모·장애·k6 검증 완료다. P1 구현을 포함한 원격 커밋 `3670386`에서 프론트엔드·백엔드 CI의 성공을 확인했다. [Frontend CI](https://github.com/JHKIMS/marry-market/actions/runs/49086958785) · [Backend CI](https://github.com/JHKIMS/marry-market/actions/runs/49086958848) · [P1 배포 기록](P1/P1-06.md)
 
 완료 문서에는 실제 명령, 실행 환경과 커밋, 기대한 결과와 관측 결과, 실패 원인과 재검증, 미검증 범위를 남긴다. 테스트 로그와 스크린샷을 공유할 때는 토큰·고객 정보가 포함됐는지 확인한다.
