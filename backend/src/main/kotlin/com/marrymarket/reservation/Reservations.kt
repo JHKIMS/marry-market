@@ -60,7 +60,13 @@ internal class Reservations(
         return repository.insert(id, customerId, request.slotId, window, snapshot)
     }
 
-    fun history(customerId: UUID, page: Int, size: Int): ReservationPage = repository.findByCustomer(customerId, page, size)
+    fun hasReviewablePurchase(customerId: UUID, productId: Long): Boolean =
+        repository.hasReviewablePurchase(customerId, productId)
+
+    internal fun adminHistory(customerId: UUID?, page: Int, size: Int): ReservationPage =
+        repository.history(customerId, page, size)
+
+    fun history(customerId: UUID, page: Int, size: Int): ReservationPage = repository.history(customerId, page, size)
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     fun cancel(authentication: Authentication, id: UUID): ReservationView {

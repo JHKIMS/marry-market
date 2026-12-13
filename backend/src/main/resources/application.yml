@@ -9,12 +9,19 @@ spring:
     deserialization:
       fail-on-null-for-primitives: true
       accept-float-as-int: false
+  data:
+    redis:
+      connect-timeout: 100ms
+      timeout: 100ms
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate
 management:
+  health:
+    redis:
+      enabled: false
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,metrics

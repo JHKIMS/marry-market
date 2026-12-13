@@ -66,12 +66,23 @@ class ShippingOrderRepository(private val jdbc: NamedParameterJdbcTemplate, priv
         orderRow,
     ).single()
 
-    fun findByCustomer(customerId: UUID, page: Int, size: Int): OrderPage {
+    fun hasReviewablePurchase(customerId: UUID, productId: Long): Boolean = jdbc.queryForObject(
+        """
+        SELECT EXISTS (
+            SELECT 1 FROM shipping_order WHERE customer_id = :customerId AND product_id = :productId
+        )
+        """.trimIndent(),
+        mapOf("customerId" to customerId, "productId" to productId),
+        Boolean::class.java,
+    ) == true
+
+    fun history(customerId: UUID?, page: Int, size: Int): OrderPage {
+        val filter = if (customerId == null) "" else "WHERE customer_id = :customerId"
         val orders = jdbc.query(
             """
             SELECT id, created_at, price_snapshot
             FROM shipping_order
-            WHERE customer_id = :customerId
+            $filter
             ORDER BY created_at DESC, id DESC
             LIMIT :limit OFFSET :offset
             """.trimIndent(),

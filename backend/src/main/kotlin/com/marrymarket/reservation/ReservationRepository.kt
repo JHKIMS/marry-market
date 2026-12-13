@@ -122,10 +122,21 @@ internal class ReservationRepository(private val jdbc: NamedParameterJdbcTemplat
         ) == 1)
     }
 
-    fun findByCustomer(customerId: UUID, page: Int, size: Int): ReservationPage {
+    fun hasReviewablePurchase(customerId: UUID, productId: Long): Boolean = jdbc.queryForObject(
+        """
+        SELECT EXISTS (
+            SELECT 1 FROM reservation WHERE customer_id = :customerId AND product_id = :productId AND status = 'CONFIRMED' AND ends_at <= statement_timestamp()
+        )
+        """.trimIndent(),
+        mapOf("customerId" to customerId, "productId" to productId),
+        Boolean::class.java,
+    ) == true
+
+    fun history(customerId: UUID?, page: Int, size: Int): ReservationPage {
+        val filter = if (customerId == null) "" else "WHERE customer_id = :customerId"
         val results = jdbc.query(
             """
-            SELECT * FROM reservation WHERE customer_id = :customerId
+            SELECT * FROM reservation $filter
             ORDER BY created_at DESC, id DESC LIMIT :limit OFFSET :offset
             """.trimIndent(),
             mapOf("customerId" to customerId, "limit" to size + 1, "offset" to page.toLong() * size),

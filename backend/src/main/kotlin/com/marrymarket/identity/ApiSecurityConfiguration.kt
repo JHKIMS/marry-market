@@ -43,11 +43,14 @@ class ApiSecurityConfiguration {
                 it.requestMatchers(
                     HttpMethod.GET,
                     "/api/categories", "/api/products", "/api/products/{id}", "/api/products/{id}/slots",
+                    "/api/products/{id}/reviews", "/api/products/{id}/supplement",
                     "/actuator/health", "/v3/api-docs", "/v3/api-docs/swagger-config",
                     "/swagger-ui.html", "/swagger-ui/**",
                 ).permitAll()
-                it.requestMatchers("/api/admin/**").hasRole("ADMIN")
+                it.requestMatchers("/api/admin/**", "/actuator/metrics", "/actuator/metrics/**").hasRole("ADMIN")
                 it.requestMatchers("/api/quotes", "/api/orders", "/api/orders/**", "/api/reservations", "/api/reservations/**")
+                    .hasRole("CUSTOMER")
+                it.requestMatchers("/api/products/{id}/reviews", "/api/products/{id}/reviews/mine", "/api/reviews/{id}")
                     .hasRole("CUSTOMER")
                 it.anyRequest().denyAll()
             }
