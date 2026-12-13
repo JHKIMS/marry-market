@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function Home() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-4xl flex-col justify-center px-6 py-16 sm:px-12">
@@ -13,6 +15,11 @@ export default function Home() {
           <dd className="mt-1 text-[#40584b]">본식 스냅, 웨딩 스튜디오, 메이크업</dd>
         </div>
       </dl>
+      <div className="mt-8 flex flex-wrap items-center gap-4">
+        <Link className="catalog-button" href="/products">상품 둘러보기</Link>
+        <Link className="catalog-text-link" href="/orders">내 주문</Link>
+        <Link className="catalog-text-link" href="/reservations">내 예약</Link>
+      </div>
     </main>
   );
 }
