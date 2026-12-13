@@ -1,0 +1,17 @@
+services:
+  postgres:
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements"]
+
+  benchmark-api:
+    image: eclipse-temurin:21-jre
+    command: ["java", "-jar", "/app.jar"]
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      SPRING_DATA_REDIS_HOST: redis
+      MARRY_CACHE_ENABLED: ${MARRY_CACHE_ENABLED:-false}
+    volumes:
+      - "${BENCH_JAR:?Set the benchmark JAR}:/app.jar:ro"
+    ports:
+      - "127.0.0.1:${BENCH_API_PORT:-18099}:8080"
