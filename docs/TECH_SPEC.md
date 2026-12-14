@@ -76,7 +76,8 @@ export MARRY_ACCESS_ACCOUNTS_0_TOKENSHA256="$(printf '%s' "$marry_access_token" 
 
 ### P0-07 개발·데모 고객 화면 인증
 
-- 고객이 발급받은 토큰을 로그인 폼에 입력하면 Next.js 서버가 고객 내역 API로 권한을 확인하고 HttpOnly 세션 쿠키를 설정한다. 운영 빌드는 Secure 쿠키를 사용한다. Next.js 서버 기능에서만 쿠키를 읽어 백엔드에 Bearer 토큰을 전달한다. 로그아웃은 세션 쿠키를 삭제한다.
+- `local-test` 프로필의 `POST /api/test-customer/login`은 고정 고객 UUID에 연결된 테스트 아이디와 비밀번호를 확인한다. 비밀번호는 BCrypt 해시로 확인하며 자격 증명이 일치하지 않으면 `401 INVALID_CREDENTIALS`를 반환한다. 프로필은 기본적으로 루프백에 바인딩되며 프로필을 활성화한 경우에만 로그인 API가 등록된다.
+- Next.js 서버는 로그인 성공 응답의 Bearer 토큰을 HttpOnly 세션 쿠키에 저장하고 주문·예약 등 기존 API에 전달한다. 운영 빌드는 Secure 쿠키를 사용하며 로그아웃은 쿠키를 삭제한다. 테스트 계정의 토큰은 백엔드가 재시작할 때 교체되고 고객 UUID는 유지된다.
 - 배송 주문과 예약 화면은 결과를 받지 못한 확정 요청의 본문과 멱등성 키를 고객·상품별로 같은 브라우저 탭에 보관한다. 다시 확인할 때 같은 본문과 키를 전송한다. 탭 저장소에는 토큰을 넣지 않는다.
 
 ## P0-06 예약과 취소
@@ -143,3 +144,19 @@ JUnit 5와 PostgreSQL Testcontainers로 차감 후 저장 실패 롤백, 재전�
 상품 10,000건, 리뷰 100,000건을 재현 가능한 시드로 구성한다. 동일 환경과 쿼리 조건에서 인덱스 적용 전후 `EXPLAIN ANALYZE`를 비교한다. k6는 캐시 적용 전후 각 10·50·100 VU에서 조건별 60초 동안 실행한다. 데이터, 실행 명령, 예열 조건을 기록하고 평균, P95, P99, RPS, 오류율, DB 쿼리 수, 캐시 적중률을 비교한다. 실제 측정값만 결과로 기록한다.
 
 초기 버전 호환성은 [Spring Boot 시스템 요구사항](https://docs.spring.io/spring-boot/3.5/system-requirements.html), [Springdoc 호환표](https://springdoc.org/v2/faq.html), [Next.js 실행 환경](https://nextjs.org/docs/app/getting-started/installation)을 기준으로 확인한다. 구체 버전은 Gradle과 pnpm 설정에 기록한다.
+
+## P2 고객 계정 API
+
+| 메서드와 경로 | 요청과 응답 |
+| --- | --- |
+| `POST /api/customers` | 공개 가입. `username`, `displayName`, `password`를 받아 계정과 첫 세션을 생성하고 201로 `token`, `customerId`를 반환한다. 중복·예약 아이디는 409 `USERNAME_TAKEN`이다. |
+| `POST /api/customers/sessions` | 공개 로그인. `username`, `password`를 받아 200으로 `token`, `customerId`를 반환한다. 자격 증명이 틀리면 401 `INVALID_CREDENTIALS`다. |
+| `DELETE /api/customers/sessions/current` | 인증한 현재 세션을 폐기하고 204를 반환한다. |
+| `GET /api/customers/me` | 본인의 `username`, `displayName`을 반환한다. |
+| `PUT /api/customers/me` | 본인의 `displayName`을 변경하고 변경된 회원정보를 반환한다. |
+| `PUT /api/customers/me/password` | `currentPassword`, `newPassword`를 받아 비밀번호를 변경하고 모든 세션을 폐기한다. 성공은 204다. |
+| `DELETE /api/customers/me` | `password`를 확인한 뒤 계정 및 세션을 삭제한다. 성공은 204다. |
+
+- 설정 기반 데모 계정의 회원정보 요청에는 404 `CUSTOMER_ACCOUNT_NOT_FOUND`를 반환한다. 비밀번호 변경·탈퇴에서 현재 비밀번호가 일치하지 않으면 400 `INCORRECT_PASSWORD`를 반환한다. 인증 토큰이 만료되었거나 폐기되면 401이다.
+- 비밀번호는 BCrypt 해시를, 세션은 32바이트 난수 토큰의 SHA-256 해시를 저장한다. 가입 고객 세션은 발급 24시간 후 만료된다. 로그인과 비밀번호 변경·탈퇴는 계정 행 잠금으로 직렬화한다. 비밀번호 변경과 전체 세션 폐기, 계정 삭제와 세션 삭제는 각각 하나의 트랜잭션으로 처리한다.
+- Next.js는 토큰을 HttpOnly 쿠키에 저장해 서버에서만 Bearer 인증에 사용한다. 가입 고객의 주문·예약 재시도 범위는 고객 UUID를 기준으로 유지한다. 기존 데모 토큰 쿠키도 읽을 수 있다.

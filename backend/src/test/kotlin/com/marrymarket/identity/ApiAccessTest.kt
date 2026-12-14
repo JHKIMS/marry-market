@@ -1,5 +1,6 @@
 package com.marrymarket.identity
 
+import com.fasterxml.jackson.databind.ObjectMapper
 import jakarta.validation.Valid
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.Positive
@@ -15,6 +16,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
+import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
@@ -31,6 +33,14 @@ import java.util.UUID
 @WebMvcTest(AccessTestController::class)
 @Import(ApiSecurityConfiguration::class, CustomerAccess::class, AccessTestController::class)
 class ApiAccessTest @Autowired constructor(private val mvc: MockMvc) {
+    @Test
+    fun `test customer login is disabled by default`() {
+        mvc.post(TestCustomerLogin.PATH) {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"username":"customer01","password":"MarryTest01!"}"""
+        }.andExpect { status { isUnauthorized() } }
+    }
+
     @Test
     fun `anonymous users can browse but a protected request returns a bearer challenge`() {
         mvc.get("/api/products").andExpect { status { isOk() } }
@@ -136,6 +146,48 @@ class ApiAccessTest @Autowired constructor(private val mvc: MockMvc) {
     }
 }
 
+@WebMvcTest(controllers = [AccessTestController::class, TestCustomerLogin::class])
+@ActiveProfiles("local-test")
+@Import(ApiSecurityConfiguration::class, CustomerAccess::class, AccessTestController::class)
+class TestCustomerLoginTest @Autowired constructor(private val mvc: MockMvc, private val mapper: ObjectMapper) {
+    @Test
+    fun `wrong passwords are rejected`() {
+        login("customer01", "MarryTest02!").andExpect {
+            status { isUnauthorized() }
+            jsonPath("$.code") { value("INVALID_CREDENTIALS") }
+        }
+    }
+
+    @Test
+    fun `test accounts can access their own resources only`() {
+        val first = token("customer01", "MarryTest01!")
+        val second = token("customer02", "MarryTest02!")
+        val firstId = "bde85cc2-a01b-4034-9a7c-49853d0dde33"
+        val secondId = "4baa27bc-e8ab-4038-aeb6-ca80df696828"
+        mvc.get("/api/orders/$firstId") { header(HttpHeaders.AUTHORIZATION, "Bearer $first") }
+            .andExpect { status { isOk() } }
+        mvc.get("/api/orders/$secondId") { header(HttpHeaders.AUTHORIZATION, "Bearer $second") }
+            .andExpect { status { isOk() } }
+        mvc.get("/api/orders/$firstId") { header(HttpHeaders.AUTHORIZATION, "Bearer $second") }
+            .andExpect { status { isForbidden() } }
+        mvc.post("/api/admin/products") { header(HttpHeaders.AUTHORIZATION, "Bearer $first") }
+            .andExpect { status { isForbidden() } }
+    }
+
+    private fun token(username: String, password: String): String {
+        val response = login(username, password).andExpect {
+            status { isOk() }
+            header { string(HttpHeaders.CACHE_CONTROL, "no-store") }
+        }.andReturn().response
+        return mapper.readTree(response.contentAsString).get("token").asText()
+    }
+
+    private fun login(username: String, password: String) = mvc.post(TestCustomerLogin.PATH) {
+        contentType = MediaType.APPLICATION_JSON
+        content = mapper.writeValueAsString(mapOf("username" to username, "password" to password))
+    }
+}
+
 private val TEST_CUSTOMER_ID = UUID.fromString("00000000-0000-0000-0000-000000000001")
 private val OTHER_CUSTOMER_ID = UUID.fromString("00000000-0000-0000-0000-000000000002")
 
@@ -150,8 +202,7 @@ class AccessTestController(private val access: CustomerAccess) {
 
     @GetMapping("/api/orders/{id}")
     fun order(@PathVariable("id") id: UUID, authentication: Authentication): UUID {
-        val ownerId = if (id == TEST_CUSTOMER_ID) TEST_CUSTOMER_ID else OTHER_CUSTOMER_ID
-        access.requireOwner(authentication, ownerId)
+        access.requireOwner(authentication, id)
         return id
     }
 

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import com.marrymarket.common.web.ApiError
 import jakarta.servlet.DispatcherType
 import jakarta.servlet.http.HttpServletResponse
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -21,7 +22,15 @@ import org.springframework.security.web.access.AccessDeniedHandler
 @EnableConfigurationProperties(AccessProperties::class)
 class ApiSecurityConfiguration {
     @Bean
-    fun apiSecurity(http: HttpSecurity, properties: AccessProperties, mapper: ObjectMapper): SecurityFilterChain {
+    internal fun apiSecurity(
+        http: HttpSecurity,
+        properties: AccessProperties,
+        mapper: ObjectMapper,
+        testLogin: ObjectProvider<TestCustomerLogin>,
+        sessions: ObjectProvider<CustomerSessionIntrospector>,
+    ): SecurityFilterChain {
+        val localLogin = testLogin.ifAvailable
+        val access = AccessProperties(properties.accounts + localLogin?.accounts.orEmpty())
         val bearerChallenge = BearerTokenAuthenticationEntryPoint()
         val unauthenticated = AuthenticationEntryPoint { request, response, exception ->
             bearerChallenge.commence(request, response, exception)
@@ -40,6 +49,9 @@ class ApiSecurityConfiguration {
             }
             .authorizeHttpRequests {
                 it.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                if (localLogin != null) it.requestMatchers(HttpMethod.POST, TestCustomerLogin.PATH).permitAll()
+                it.requestMatchers(HttpMethod.POST, "/api/customers", "/api/customers/sessions").permitAll()
+                it.requestMatchers("/api/customers/me", "/api/customers/me/password", "/api/customers/sessions/current").hasRole("CUSTOMER")
                 it.requestMatchers(
                     HttpMethod.GET,
                     "/api/categories", "/api/products", "/api/products/{id}", "/api/products/{id}/slots",
@@ -56,7 +68,7 @@ class ApiSecurityConfiguration {
             }
             .oauth2ResourceServer {
                 it.authenticationEntryPoint(unauthenticated)
-                it.opaqueToken { opaque -> opaque.introspector(ConfiguredTokenIntrospector(properties)) }
+                it.opaqueToken { opaque -> opaque.introspector(ConfiguredTokenIntrospector(access, sessions.ifAvailable)) }
             }
 
         return http.build()

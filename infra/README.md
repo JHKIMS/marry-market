@@ -13,8 +13,9 @@ bash infra/demo.sh
 ```
 
 - 웹은 `http://localhost:3002/`, Swagger는 `http://localhost:8082/swagger-ui/index.html`이다. 점유된 포트는 `DEMO_WEB_PORT`, `DEMO_API_PORT`, `DEMO_DB_PORT`, `DEMO_REDIS_PORT`, `DEMO_MOCK_PORT`로 변경할 수 있다.
+- 웹 고객 로그인에는 [로컬 테스트 계정](../README.md#배송-주문과-예약-화면)을 사용한다.
 - 데모 스크립트가 화면에 표시한 상태 디렉터리에 고객·관리자 토큰 파일과 로그가 들어 있다. 토큰 파일은 소유자만 읽을 수 있으며 계정 해시는 실행 환경으로 주입된다. Swagger의 Authorize에서 각 역할을 별도로 입력한다.
-- 초기 DB는 Flyway V1~V5를 적용한 뒤 상품·예약 슬롯 데모 데이터를 추가한다. 데모를 중지하면 스크립트가 해당 격리 프로젝트와 볼륨을 정리한다.
+- 초기 DB는 Flyway V1~V6을 적용한 뒤 상품·예약 슬롯 데모 데이터를 추가한다. 데모를 중지하면 스크립트가 해당 격리 프로젝트와 볼륨을 정리한다.
 
 ## 스모크 테스트와 장애 주입
 

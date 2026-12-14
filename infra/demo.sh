@@ -36,7 +36,7 @@ trap 'exit 0' INT TERM
 jar="${DEMO_JAR:-backend/build/libs/marry-market-backend-0.1.0-SNAPSHOT.jar}"
 [[ -f "$jar" && -f frontend/.next/BUILD_ID ]]
 "${compose[@]}" up -d --wait postgres redis supplement-mock
-"${JAVA_BIN:-java}" -jar "$jar" --server.address=127.0.0.1 --server.port="$api_port" > "$state/api.log" 2>&1 &
+"${JAVA_BIN:-java}" -jar "$jar" --spring.profiles.active=local-test --server.port="$api_port" > "$state/api.log" 2>&1 &
 api_pid=$!
 wait_for() {
   for attempt in {1..30}; do
