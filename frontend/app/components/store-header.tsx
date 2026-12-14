@@ -17,6 +17,7 @@ export function StoreHeader() {
         <nav className="store-account" aria-label="고객 메뉴">
           <Link href="/orders">내 주문</Link>
           <Link href="/reservations">내 예약</Link>
+          <Link href="/customer/account">내 계정</Link>
         </nav>
       </div>
       <nav className="store-categories" aria-label="상품 탐색">

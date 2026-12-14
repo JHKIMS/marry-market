@@ -36,7 +36,7 @@ pnpm dev
   docker compose up -d --wait postgres &&
   export DB_URL="jdbc:postgresql://127.0.0.1:${DB_PORT:-5432}/${DB_NAME}" &&
   cd backend &&
-  ./gradlew bootRun
+  ./gradlew bootRun --args='--spring.profiles.active=local-test'
 )
 ```
 
@@ -44,7 +44,16 @@ pnpm dev
 
 ### 배송 주문과 예약 화면
 
-[개발 고객 토큰 발급 절차](docs/TECH_SPEC.md#p0-02-인증과-접근-제어)에 따라 백엔드에 고객 계정을 등록한 다음 앱에서 **배송 주문 로그인** 또는 **예약 로그인**을 열고 발급한 토큰을 입력한다. 메인의 **내 주문**과 **내 예약**에서도 로그인할 수 있다. 브라우저의 토큰 쿠키는 JavaScript에서 읽을 수 없으며, 원격 데모는 HTTPS를 사용한다.
+상단 **내 계정**에서 **회원가입**을 선택하면 가입과 동시에 로그인된다. 내 계정에서 표시 이름과 비밀번호를 변경하거나 탈퇴할 수 있다. 비밀번호를 바꾸면 다시 로그인한다.
+
+위의 `local-test` 프로필로 백엔드를 실행한 뒤 [고객 로그인](http://localhost:3000/customer)에서 다음 공개 테스트 계정을 사용한다. 각 계정에는 별도의 주문·예약 내역이 쌓인다.
+
+| 아이디 | 비밀번호 |
+| --- | --- |
+| `customer01` | `MarryTest01!` |
+| `customer02` | `MarryTest02!` |
+
+`local-test` 프로필은 로컬 테스트와 통합 데모에서 사용하며 백엔드는 루프백 주소에 바인딩된다. Swagger 또는 API 직접 호출은 [개발용 Bearer 인증 절차](docs/TECH_SPEC.md#p0-02-인증과-접근-제어)를 따른다.
 
 본식 스냅 상세에서 한국 시간 기준으로 날짜를 조회하고 시간을 선택한다. 아래 예시 슬롯은 실행일 기준 3일 뒤에 있다. 옵션과 수량을 고르고 견적을 확인한 뒤 예약하면 **내 예약**에서 예약 상태와 취소 가능 여부를 확인할 수 있다.
 

@@ -9,14 +9,15 @@ export type CustomerResult<T> =
 
 type CustomerPath = "/api/quotes" | "/api/orders" | `/api/orders?${string}`
   | `/api/products/${string}/reviews` | `/api/products/${string}/reviews/mine` | `/api/reviews/${string}`
-  | "/api/reservations" | `/api/reservations?${string}` | `/api/reservations/${string}/cancel`;
+  | "/api/reservations" | `/api/reservations?${string}` | `/api/reservations/${string}/cancel`
+  | "/api/customers/me" | "/api/customers/me/password" | "/api/customers/sessions/current";
 
 export async function customerRequest<T>(
   path: CustomerPath,
-  options: { method?: "POST" | "PUT" | "DELETE"; token?: string; body?: object; key?: string; scope?: string } = {},
+  options: { method?: "POST" | "PUT" | "DELETE"; body?: object; key?: string; scope?: string } = {},
 ): Promise<CustomerResult<T>> {
-  const session = options.token ? null : await getCustomerSession();
-  const token = options.token ?? session?.token;
+  const session = await getCustomerSession();
+  const token = session?.token;
   if (!token || (options.scope !== undefined && options.scope !== session?.scope)) return { ok: false, code: "UNAUTHENTICATED" };
 
   try {
