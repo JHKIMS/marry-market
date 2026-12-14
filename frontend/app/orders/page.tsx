@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PriceSummary } from "../components/price-summary";
-import { signOut } from "../customer/actions";
+import { HistoryHeader } from "../components/history-header";
 import type { OrderPage } from "../../lib/checkout";
 import { customerRequest } from "../../lib/customer-api";
 
@@ -24,17 +24,8 @@ export default async function OrdersPage({ searchParams }: {
   }
 
   return (
-    <main className="catalog-shell">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <nav className="flex flex-wrap gap-4" aria-label="고객 메뉴">
-          <Link className="catalog-text-link" href="/products">상품 목록</Link>
-          <Link className="catalog-text-link" href="/reservations">내 예약</Link>
-        </nav>
-        <form action={signOut}>
-          <button className="catalog-text-link" type="submit">로그아웃</button>
-        </form>
-      </div>
-      <h1 className="catalog-title">내 주문</h1>
+    <main className="catalog-shell history-shell">
+      <HistoryHeader current="orders" />
       {result.ok ? (
         <>
           {result.data.items.length ? (

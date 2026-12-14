@@ -4,6 +4,7 @@ import { catalogRequest, formatWon, getProduct, productTypeLabel } from "../../.
 import { getCustomerSession } from "../../../lib/customer-session";
 import { Suspense } from "react";
 import { ProductReviews } from "../../reviews/product-reviews";
+import { ProductPhoto } from "../../components/product-card";
 import { ProductCheckout } from "./product-checkout";
 
 async function ProductSupplement({ id }: { id: string }) {
@@ -40,43 +41,52 @@ export default async function ProductPage({ params, searchParams }: {
     : undefined;
 
   return (
-    <main className="catalog-shell">
-      <Link className="catalog-text-link" href="/products">상품 목록</Link>
-      <p className="catalog-muted mt-8">{product.category.name} · {productTypeLabel[product.type]}</p>
-      <h1 className="catalog-title mt-2">{product.name}</h1>
-      <p className="mt-4 max-w-prose text-lg">{product.description}</p>
-      <Suspense fallback={null}><ProductSupplement id={id} /></Suspense>
-      <dl className="catalog-facts">
-        <div><dt>기본가</dt><dd>{formatWon(product.basePrice)}</dd></div>
-        {product.shipping && (
-          <div>
-            <dt>배송 재고</dt>
-            <dd>{product.shipping.remainingQuantity > 0 ? `${product.shipping.remainingQuantity}개` : "품절"}</dd>
-          </div>
-        )}
-        {product.reservation && (
-          <div><dt>예상 소요 시간</dt><dd>{product.reservation.durationMinutes}분</dd></div>
-        )}
-      </dl>
-      {product.reservation || (product.shipping && session) ? (
-        <ProductCheckout key={`${id}:${session?.scope ?? "guest"}`} productId={product.id} options={product.options} scope={session?.scope} initialDay={initialDay} />
-      ) : (
-        <section className="mt-8" aria-labelledby="options-title">
-          <h2 className="text-lg font-semibold" id="options-title">추가 옵션</h2>
-          {product.options.length ? (
-            <ul className="catalog-options">
-              {product.options.map(({ id, name, priceDelta }) => (
-                <li key={id}><span>{name}</span><span>{priceDelta > 0 ? "+" : ""}{formatWon(priceDelta)}</span></li>
-              ))}
-            </ul>
-          ) : <p className="catalog-muted mt-2">추가 옵션이 없습니다.</p>}
-          {product.shipping && (
-            <Link className="catalog-button mt-4" href={`/customer?next=/products/${id}`}>
-              배송 주문 로그인
-            </Link>
+    <main className="store-width store-detail">
+      <nav className="store-breadcrumb" aria-label="현재 위치">
+        <Link href="/">홈</Link><span aria-hidden="true">›</span>
+        <Link href="/products">웨딩 상품</Link><span aria-hidden="true">›</span>
+        <Link href={`/products?categoryId=${product.category.id}`}>{product.category.name}</Link>
+      </nav>
+      <div className="store-detail-grid">
+        <ProductPhoto product={product} detail />
+        <div className="store-detail-information">
+          <p className="catalog-muted">{product.category.name} · {productTypeLabel[product.type]}</p>
+          <h1 className="catalog-title mt-2">{product.name}</h1>
+          <p className="mt-4 max-w-prose text-lg">{product.description}</p>
+          <Suspense fallback={null}><ProductSupplement id={id} /></Suspense>
+          <dl className="catalog-facts">
+            <div><dt>기본가</dt><dd>{formatWon(product.basePrice)}</dd></div>
+            {product.shipping && (
+              <div>
+                <dt>배송 재고</dt>
+                <dd>{product.shipping.remainingQuantity > 0 ? `${product.shipping.remainingQuantity}개` : "품절"}</dd>
+              </div>
+            )}
+            {product.reservation && (
+              <div><dt>예상 소요 시간</dt><dd>{product.reservation.durationMinutes}분</dd></div>
+            )}
+          </dl>
+          {product.reservation || (product.shipping && session) ? (
+            <ProductCheckout key={`${id}:${session?.scope ?? "guest"}`} productId={product.id} options={product.options} scope={session?.scope} initialDay={initialDay} />
+          ) : (
+            <section className="mt-8" aria-labelledby="options-title">
+              <h2 className="text-lg font-semibold" id="options-title">추가 옵션</h2>
+              {product.options.length ? (
+                <ul className="catalog-options">
+                  {product.options.map(({ id, name, priceDelta }) => (
+                    <li key={id}><span>{name}</span><span>{priceDelta > 0 ? "+" : ""}{formatWon(priceDelta)}</span></li>
+                  ))}
+                </ul>
+              ) : <p className="catalog-muted mt-2">추가 옵션이 없습니다.</p>}
+              {product.shipping && (
+                <Link className="catalog-button mt-4" href={`/customer?next=/products/${id}`}>
+                  배송 주문 로그인
+                </Link>
+              )}
+            </section>
           )}
-        </section>
-      )}
+        </div>
+      </div>
       <Suspense fallback={<p className="mt-10" role="status">리뷰를 불러오는 중…</p>}>
         <ProductReviews id={id} page={reviewPage} scope={session?.scope} />
       </Suspense>

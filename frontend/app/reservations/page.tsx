@@ -4,7 +4,7 @@ import { bookingDate, bookingTime, type ReservationPage } from "../../lib/checko
 import { customerRequest } from "../../lib/customer-api";
 import { getCustomerSession } from "../../lib/customer-session";
 import { PriceSummary } from "../components/price-summary";
-import { signOut } from "../customer/actions";
+import { HistoryHeader } from "../components/history-header";
 import { CancelButton } from "./cancel-button";
 
 export default async function ReservationsPage({ searchParams }: {
@@ -23,17 +23,8 @@ export default async function ReservationsPage({ searchParams }: {
 
   const now = new Date().getTime();
   return (
-    <main className="catalog-shell">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <nav className="flex flex-wrap gap-4" aria-label="고객 메뉴">
-          <Link className="catalog-text-link" href="/products">상품 목록</Link>
-          <Link className="catalog-text-link" href="/orders">내 주문</Link>
-        </nav>
-        <form action={signOut}>
-          <button className="catalog-text-link" type="submit">로그아웃</button>
-        </form>
-      </div>
-      <h1 className="catalog-title">내 예약</h1>
+    <main className="catalog-shell history-shell">
+      <HistoryHeader current="reservations" />
       {result.ok ? (
         <>
           {result.data.items.length ? (
@@ -44,7 +35,7 @@ export default async function ReservationsPage({ searchParams }: {
                 return (
                   <li key={reservation.id} className="checkout-panel">
                     <h2 className="text-xl font-semibold">{reservation.priceSnapshot.productName}</h2>
-                    <p className="mt-2">{bookingTime(reservation)} (한국 시간)</p>
+                    <p className="mt-2">{bookingTime(reservation)} <span className="whitespace-nowrap">(한국 시간)</span></p>
                     <p className="mt-1 break-all text-sm">예약 번호 {reservation.id}</p>
                     <p className="mt-2" role="status">{cancelled ? "취소 완료" : "예약 확정"}</p>
                     {reservation.cancelledAt && (

@@ -10,3 +10,5 @@
 | P1-06 실행·배포 | [로컬 데모·스모크·원격 CI](P1-06.md) | [#16](https://github.com/JHKIMS/marry-market/issues/16) |
 
 [작업 목록](../../docs/TASKS.md) · [데모 운영](../../infra/README.md) · [부하 테스트 재현](../../load-tests/README.md)
+
+[스토어 화면 이커머스 개선](storefront-design.md)

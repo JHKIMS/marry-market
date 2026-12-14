@@ -2,7 +2,7 @@ import type { Slot } from "./checkout";
 
 export type Category = { id: number; slug: string; name: string };
 
-type Product = {
+export type Product = {
   id: number;
   name: string;
   type: "SHIPPING" | "RESERVATION";

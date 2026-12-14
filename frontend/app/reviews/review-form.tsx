@@ -16,9 +16,11 @@ export function ReviewForm({ productId, review, scope }: { productId: string; re
         <legend className="font-semibold">{review ? "내 리뷰 수정" : "리뷰 작성"}</legend>
         <label className="grid w-fit gap-1">
           별점
-          <select className="checkout-input" name="rating" value={rating} onChange={(event) => setRating(Number(event.target.value))}>
-            {[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating}점</option>)}
-          </select>
+          <span className="select-field">
+            <select className="checkout-input" name="rating" value={rating} onChange={(event) => setRating(Number(event.target.value))}>
+              {[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating}점</option>)}
+            </select>
+          </span>
         </label>
         <label className="grid gap-1">
           리뷰 내용
