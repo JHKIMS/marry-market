@@ -7,7 +7,7 @@
 | 경로 | 계약 |
 | --- | --- |
 | `GET /api/categories` | 공개 카테고리 목록. |
-| `GET /api/products` | 카테고리 필터, 페이지와 크기, 가격 정렬. 가격이 같으면 ID로 순서를 고정한다. |
+| `GET /api/products` | 상품명·카테고리명 검색, 카테고리 필터, 페이지와 크기, 가격 정렬. 가격이 같으면 ID로 순서를 고정한다. |
 | `GET /api/products/{id}` | 상품, 기본가, 선택 옵션, 유형별 배송 또는 예약 정보. 조인한 단일 SQL로 조회한다. |
 | `GET /api/products/{id}/slots` | 조회 기간과 슬롯별 예약 가능 여부. 조회 결과는 확정 시 다시 검증한다. |
 | `POST /api/quotes` | 상품·옵션·수량을 받아 확인용 금액을 계산한다. |
@@ -53,7 +53,7 @@ export MARRY_ACCESS_ACCOUNTS_0_TOKENSHA256="$(printf '%s' "$marry_access_token" 
 
 - `GET /api/categories`는 목록 필터에 사용할 카테고리의 `id`, `slug`, `name` 배열을 반환한다. ID 오름차순으로 반환한다.
 
-- `GET /api/products`는 선택 파라미터 `categoryId`(양의 정수), `page`(0부터 시작, 기본 0), `size`(1~100, 기본 20), `sort`(`PRICE_ASC` 또는 `PRICE_DESC`, 기본 `PRICE_ASC`)를 받는다. 정렬은 기본가 기준이고, 가격이 같으면 양 방향 모두 상품 ID 오름차순이다.
+- `GET /api/products`는 선택 파라미터 `categoryId`(양의 정수), `page`(0부터 시작, 기본 0), `size`(1~100, 기본 20), `sort`(`PRICE_ASC` 또는 `PRICE_DESC`, 기본 `PRICE_ASC`)를 받는다. 선택적 검색어 `q`(최대 80자)는 상품명 또는 카테고리명에서 대소문자를 구별하지 않고 부분 일치한다. 검색은 카테고리 필터·정렬·페이지와 함께 적용되며 공백만 입력하면 전체를 조회한다. 정렬은 기본가 기준이고, 가격이 같으면 양 방향 모두 상품 ID 오름차순이다.
 - 목록은 `items`, `page`, `size`, `hasNext`를 반환한다. 상품 요약은 `id`, `name`, `type`, `basePrice`, `category`를 담고, 카테고리는 `id`, `slug`, `name`을 담는다. 일치하는 상품이 없거나 마지막 페이지를 넘겼으면 빈 목록을 반환한다.
 - `GET /api/products/{id}`는 상품 요약에 `description`, `attributes`, `options`, `shipping`, `reservation`을 포함한다. 옵션은 `id`, `name`, `priceDelta`를 담고 ID 오름차순이다. 옵션이 없으면 빈 배열이다. 금액의 단위는 원이다.
 - 배송형은 `shipping.remainingQuantity`를 제공한다. 재고 행이 없으면 0을 반환한다. 예약형은 `reservation.durationMinutes`에 예상 소요시간을 제공한다. 해당하지 않는 유형 정보는 `null`이며, 날짜별 슬롯 조회는 P0-06에서 제공한다.

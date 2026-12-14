@@ -19,8 +19,14 @@ class ProductCatalog(
         CategoryView(row.getLong("id"), row.getString("slug"), row.getString("name"))
     }
 
-    fun list(categoryId: Long?, page: Int, size: Int, sort: PriceSort): ProductPage {
-        val filter = if (categoryId == null) "" else "WHERE p.category_id = :categoryId"
+    fun list(categoryId: Long?, page: Int, size: Int, sort: PriceSort, searchTerm: String? = null): ProductPage {
+        val filters = buildList {
+            if (categoryId != null) add("p.category_id = :categoryId")
+            if (!searchTerm.isNullOrBlank()) {
+                add("(strpos(lower(p.name), lower(:search)) > 0 OR strpos(lower(c.name), lower(:search)) > 0)")
+            }
+        }
+        val filter = if (filters.isEmpty()) "" else filters.joinToString(" AND ", prefix = "WHERE ")
         val direction = when (sort) {
             PriceSort.PRICE_ASC -> "ASC"
             PriceSort.PRICE_DESC -> "DESC"
@@ -34,7 +40,7 @@ class ProductCatalog(
             ORDER BY p.base_price $direction, p.id ASC
             LIMIT :limit OFFSET :offset
             """.trimIndent(),
-            mapOf("categoryId" to categoryId, "limit" to size + 1, "offset" to page.toLong() * size),
+            mapOf("categoryId" to categoryId, "search" to searchTerm?.trim(), "limit" to size + 1, "offset" to page.toLong() * size),
         ) { row, _ ->
             ProductSummary(
                 id = row.getLong("id"),

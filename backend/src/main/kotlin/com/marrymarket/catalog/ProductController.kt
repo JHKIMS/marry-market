@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletResponse
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.Positive
+import jakarta.validation.constraints.Size
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -26,7 +27,8 @@ internal class ProductController(private val catalog: ProductCatalog, private va
         @RequestParam("page", defaultValue = "0") @Min(0) page: Int,
         @RequestParam("size", defaultValue = "20") @Min(1) @Max(100) size: Int,
         @RequestParam("sort", defaultValue = "PRICE_ASC") sort: PriceSort,
-    ): ProductPage = catalog.list(categoryId, page, size, sort)
+        @RequestParam("q", required = false) @Size(max = 80) q: String?,
+    ): ProductPage = catalog.list(categoryId, page, size, sort, q?.trim())
 
     @GetMapping("/{id}")
     @Operation(summary = "상품 상세 조회")

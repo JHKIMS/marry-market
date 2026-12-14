@@ -92,6 +92,26 @@ class ProductCatalogTest @Autowired constructor(
     }
 
     @Test
+    fun `keyword matches product and category names and composes with filters`() {
+        val shipping = productId("classic-invitation")
+        val reservation = productId("ceremony-photo")
+        assertPage("/api/products?size=1&q=클래식", shipping, 0, false)
+        assertPage("/api/products?size=1&q=본식 스냅&sort=PRICE_DESC", reservation, 0, false)
+        mvc.get("/api/products?q=청첩장&categoryId=${categoryId("wedding-photography")}").andExpect {
+            status { isOk() }
+            jsonPath("$.items") { isEmpty() }
+        }
+        mvc.get("/api/products") { param("q", "%") }.andExpect {
+            status { isOk() }
+            jsonPath("$.items") { isEmpty() }
+        }
+        mvc.get("/api/products") { param("q", "가".repeat(81)) }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.code") { value("INVALID_REQUEST") }
+        }
+    }
+
+    @Test
     @Transactional
     fun `shipping detail uses one PostgreSQL query with multiple options`() {
         val shipping = productId("classic-invitation")
