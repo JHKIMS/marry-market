@@ -95,7 +95,7 @@ export MARRY_ACCESS_ACCOUNTS_0_TOKENSHA256="$(printf '%s' "$marry_access_token" 
 ### P0-08 Swagger 계약
 
 - `/swagger-ui/index.html`과 `/v3/api-docs`는 공개다. Swagger UI의 Authorize에서 발급받은 고객 토큰을 입력하면 보호 API를 실행할 수 있다. 공개 조회에는 토큰이 필요하지 않다.
-- OpenAPI에 요청 파라미터와 본문, JSON 성공·오류 응답, 고객 Bearer 인증, 업무 오류 코드를 명시한다. 주문과 예약 확정의 409 `PRICE_CHANGED`에서 `details.latestQuote`의 필드는 견적 응답과 같다. [검증과 재현 절차](../complete-docs/P0/P0-08.md)
+- OpenAPI에 요청 파라미터와 본문, JSON 성공·오류 응답, 고객 Bearer 인증, 업무 오류 코드를 명시한다. 주문과 예약 확정의 409 `PRICE_CHANGED`에서 `details.latestQuote`의 필드는 견적 응답과 같다. [검증과 재현 절차](<../작업내용 정리/P0/P0-08.md>)
 
 ## 트랜잭션과 재시도
 

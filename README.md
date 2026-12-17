@@ -93,4 +93,5 @@ docker compose exec -T postgres psql -v ON_ERROR_STOP=1 --single-transaction \
 [제품 요구사항](docs/PRD.md) · [도메인 규칙](docs/DOMAIN_RULES.md) · [기술 명세](docs/TECH_SPEC.md) · [아키텍처](docs/architecture.md) · [ERD](docs/erd.md) · [작업 목록](docs/TASKS.md) · [개발 규칙](AGENTS.md)
 
 - [초기 설계 및 환경 구축 작업 기록](<작업내용 정리/01-프로젝트 초기 설계 및 환경 구축.md>)
+- [단계별 작업 기록과 문서별 기록 기준](<작업내용 정리/README.md>)
 - [프론트엔드 스킬 참고 자료](프론트엔드-스킬-정리.md)
